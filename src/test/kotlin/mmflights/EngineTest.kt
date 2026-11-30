@@ -129,10 +129,36 @@ class DailyTest {
         assertTrue(inbox.sent.isEmpty())
     }
 
-    @Test fun `the day uses the tracker's time zone`() = runTest {
-        now = Instant.parse("2026-11-16T21:30:00Z") // 23:30 Sofia, 16 Nov
+    @Test fun `replay of 30 Nov - GitHub ran late, first send timed out`() = runTest {
+        // 22:09 Sofia: Telegram fails → not marked, a backup run retries
+        now = Instant.parse("2026-11-30T20:09:00Z"); inbox.failing = true
+        assertFalse(env.daily(tracker)); inbox.failing = false
+        // 22:29: retry succeeds
+        now = Instant.parse("2026-11-30T20:29:00Z"); assertTrue(env.daily(tracker))
+        // 23:14: already sent today
+        now = Instant.parse("2026-11-30T21:14:00Z"); assertTrue(env.daily(tracker))
+        // 00:15 on 1 Dec: new date, but night time and only 2h later → nothing
+        now = Instant.parse("2026-11-30T22:15:00Z"); assertTrue(env.daily(tracker))
+        assertEquals(1, inbox.sent.size)
+        // 1 Dec, 17:00 Sofia (GitHub late again): the 1 Dec update goes out
+        now = Instant.parse("2026-12-01T15:00:00Z"); assertTrue(env.daily(tracker))
+        assertEquals(2, inbox.sent.size)
+    }
+
+    @Test fun `no updates at night`() = runTest {
+        now = Instant.parse("2026-11-30T03:30:00Z") // 05:30 Sofia
         assertTrue(env.daily(tracker))
-        now = Instant.parse("2026-11-16T22:30:00Z") // 00:30 Sofia, 17 Nov → new day
+        assertTrue(inbox.sent.isEmpty())
+        assertEquals(0, provider.calls, "no search either")
+        now = Instant.parse("2026-11-30T05:05:00Z") // 07:05 Sofia
+        assertTrue(env.daily(tracker))
+        assertEquals(1, inbox.sent.size)
+    }
+
+    @Test fun `on-time morning update after a late-evening one still goes out`() = runTest {
+        now = Instant.parse("2026-11-30T20:45:00Z") // 22:45 Sofia
+        assertTrue(env.daily(tracker))
+        now = Instant.parse("2026-12-01T07:03:00Z") // 09:03 Sofia next day, 10h18m later
         assertTrue(env.daily(tracker))
         assertEquals(2, inbox.sent.size)
     }

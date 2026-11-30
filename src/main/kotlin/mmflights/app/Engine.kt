@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import mmflights.domain.Message
+import mmflights.domain.DAILY_MIN_GAP
 import mmflights.domain.DailyDecision
 import mmflights.domain.Messages
 import mmflights.domain.dailyDecision
@@ -124,10 +125,13 @@ suspend fun Env.check(tracker: Tracker, trigger: Trigger): Outcome {
  * Returns true when nothing more needs to happen today.
  */
 suspend fun Env.daily(tracker: Tracker): Boolean {
-    val today = clock().atZone(tracker.notify.zone).toLocalDate()
-    when (dailyDecision(tracker, store.load(tracker.id), today)) {
+    val now = clock()
+    val today = now.atZone(tracker.notify.zone).toLocalDate()
+    when (dailyDecision(tracker, store.load(tracker.id), now)) {
         DailyDecision.TRIP_OVER -> { log.info("[{}] trip dates have passed – nothing to track", tracker.id); return true }
         DailyDecision.ALREADY_SENT_TODAY -> { log.info("[{}] today's update was already sent", tracker.id); return true }
+        DailyDecision.NIGHT -> { log.info("[{}] night time in {} – no update now", tracker.id, tracker.notify.zone); return true }
+        DailyDecision.TOO_SOON -> { log.info("[{}] last update was less than {}h ago", tracker.id, DAILY_MIN_GAP.toHours()); return true }
         DailyDecision.RUN -> {}
     }
     val outcome = check(tracker, Trigger.DAILY)
@@ -141,7 +145,7 @@ suspend fun Env.daily(tracker: Tracker): Boolean {
         return false
     }
     val state = store.load(tracker.id)
-    store.save(tracker.id, state.copy(lastDailyDate = today.toString()))
+    store.save(tracker.id, state.copy(lastDailyDate = today.toString(), lastDailyAt = now))
         .onLeft { log.error("[{}] could not save state", tracker.id, it) }
     return true
 }

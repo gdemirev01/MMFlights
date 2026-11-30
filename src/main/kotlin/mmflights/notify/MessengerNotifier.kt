@@ -6,6 +6,8 @@ import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.right
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.retry
+import io.ktor.client.plugins.timeout
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
@@ -55,6 +57,8 @@ class MessengerNotifier(private val client: HttpClient, private val s: NotifierS
     private suspend fun sendOne(psid: String, text: String): Either<String, Unit> = either {
         val r = Either.catch {
             client.post("$graph/me/messages") {
+                retry { noRetry() }  // a retried send can post the same message twice
+                timeout { requestTimeoutMillis = 30_000 }
                 parameter("access_token", s.pageAccessToken)
                 contentType(ContentType.Application.Json)
                 setBody(MessengerSend(MessengerRecipient(psid), "UPDATE", MessengerText(text)))
