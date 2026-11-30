@@ -201,6 +201,8 @@ data class TrackerState(
     val history: List<PricePoint> = emptyList(),
     /** Local date (tracker time zone) of the last daily update that was delivered. */
     val lastDailyDate: String? = null,
+    /** When the last daily update was delivered. */
+    @Serializable(InstantSerializer::class) val lastDailyAt: java.time.Instant? = null,
 ) {
     val lowestEver: PricePoint?
         get() = history.filter { it.price != null }.minByOrNull { it.price!!.amount }

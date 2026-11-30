@@ -38,6 +38,15 @@ class MessengerTest {
         assertFalse("111" in err)
     }
 
+    @Test fun `sending a message is never retried automatically`() = runTest {
+        var calls = 0
+        val engine = MockEngine { calls++; respond("""{"ok":false}""", HttpStatusCode.InternalServerError, jsonHeaders) }
+        val client = httpClient(engine)
+        val telegram = mmflights.notify.TelegramNotifier(client, NotifierSettings.Telegram("t", "-100"))
+        assertTrue(telegram.send(mmflights.domain.message { line(mmflights.domain.text("hi")) }).isLeft())
+        assertEquals(1, calls, "a retried POST could post the message twice")
+    }
+
     @Test fun `lists conversation participants except the page`() = runTest {
         val engine = MockEngine { req ->
             when (req.url.encodedPath) {

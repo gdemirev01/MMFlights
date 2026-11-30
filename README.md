@@ -124,7 +124,10 @@ Steps:
   or skips scheduled runs, so the workflow also starts at 09:33, 10:03 and 11:03. The `daily`
   command sends at most one update per day; later runs stop without searching. If a search fails
   or no chat receives the message, the day isn't marked as done, so the next backup run retries.
-  Once the trip's departure dates have passed, it stops searching and messaging. You can also
+  GitHub can start scheduled runs many hours late, so updates are never sent at night
+  (23:00–07:00 local time) and are always at least 6 hours apart. Sending a message is never
+  retried automatically, so a slow chat API can't cause duplicates. Once the trip's departure
+  dates have passed, it stops searching and messaging. You can also
   start it manually from the Actions tab (`summary` sends now; `daily`, `check` and
   `messenger-ids` are also available). Scheduled workflows only run on the
   default branch, so merge this branch first. Price history is carried between runs in the
