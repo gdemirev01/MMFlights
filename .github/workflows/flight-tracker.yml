@@ -5,12 +5,11 @@ name: flight-tracker
 
 on:
   schedule:
-    # GitHub sometimes delays or skips scheduled runs, so the daily update is tried several times.
-    # The tracker sends at most one update per day; later runs stop without searching.
-    - cron: "3 7 * * *"      # 09:03 Sofia (winter time)
-    - cron: "33 7 * * *"     # 09:33 backup
-    - cron: "3 8 * * *"      # 10:03 backup
-    - cron: "3 9 * * *"      # 11:03 backup
+    # GitHub starts scheduled runs late – lately 16–19 hours late – so a fixed "morning" time can
+    # land in the middle of the night. Trying every 2 hours means some tries always fall in the
+    # daytime, whatever the delay. The tracker sends at most one update per day, only between
+    # 07:00 and 23:00 Sofia time; every other try stops within seconds, without searching.
+    - cron: "17 */2 * * *"
   workflow_dispatch:
     inputs:
       command:

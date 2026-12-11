@@ -120,8 +120,8 @@ Steps:
 ## Running it on a schedule
 
 - **GitHub Actions (no server):** `.github/workflows/flight-tracker.yml` posts one update a day
-  at about 09:03 Sofia time, including the change since the previous day. GitHub sometimes delays
-  or skips scheduled runs, so the workflow also starts at 09:33, 10:03 and 11:03. The `daily`
+  between 07:00 and 23:00 Sofia time, including the change since the previous day. GitHub often
+  starts scheduled runs many hours late, so the workflow tries every 2 hours around the clock. The `daily`
   command sends at most one update per day; later runs stop without searching. If a search fails
   or no chat receives the message, the day isn't marked as done, so the next backup run retries.
   GitHub can start scheduled runs many hours late, so updates are never sent at night
